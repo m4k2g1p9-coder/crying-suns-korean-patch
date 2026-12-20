@@ -1,12 +1,16 @@
 ﻿[CmdletBinding()]
 param(
-    [string[]]$Config = @(Get-ChildItem -LiteralPath "$PSScriptRoot/configs" -Filter '*.json' -File | ForEach-Object FullName),
-    [string]$Setup = "$PSScriptRoot/KoSetup.ps1.fixture",
-    [string]$Report = "$PSScriptRoot/results-$(Get-Date -Format yyyyMMdd-HHmmss-fff).json",
+    [string[]]$Config,
+    [string]$Setup,
+    [string]$Report,
     [ValidateRange(5,300)][int]$TimeoutSeconds = 40,
     [switch]$ValidateOnly
 )
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 may not populate PSScriptRoot during parameter binding.
+if (!$PSBoundParameters.ContainsKey('Config')) { $Config = @(Get-ChildItem -LiteralPath "$PSScriptRoot/configs" -Filter '*.json' -File | ForEach-Object FullName) }
+if (!$PSBoundParameters.ContainsKey('Setup')) { $Setup = "$PSScriptRoot/KoSetup.ps1.fixture" }
+if (!$PSBoundParameters.ContainsKey('Report')) { $Report = "$PSScriptRoot/results-$(Get-Date -Format yyyyMMdd-HHmmss-fff).json" }
 $utf8 = New-Object Text.UTF8Encoding($true)
 $results = New-Object Collections.ArrayList
 $summary = [ordered]@{
