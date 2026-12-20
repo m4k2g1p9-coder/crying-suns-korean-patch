@@ -1,0 +1,51 @@
+name: KoSetup Windows regression
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'codex/kosetup-regression-*'
+    paths:
+      - '.github/workflows/kosetup-regression.yml'
+      - 'KoRegression/**'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-51:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run 55 tests with Windows PowerShell 5.1
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = $PSVersionTable.PSVersion
+          $drives = [Environment]::GetLogicalDrives()
+          Write-Host "Windows PowerShell $v | drives $drives"
+          if ($PSVersionTable.PSEdition -ne 'Desktop' -or $v.Major -ne 5 -or $v.Minor -ne 1) {
+            throw 'Expected Windows PowerShell 5.1'
+          }
+          $dest = Join-Path $env:RUNNER_TEMP 'ko-reports'
+          New-Item -ItemType Directory -Path $dest -ErrorAction Stop | Out-Null
+          @{ commit=$env:GITHUB_SHA; run=$env:GITHUB_RUN_ID; attempt=$env:GITHUB_RUN_ATTEMPT
+             powershell=$v.ToString(); edition=$PSVersionTable.PSEdition; drives=$drives
+             image=$env:ImageOS; imageVersion=$env:ImageVersion } |
+            ConvertTo-Json | Set-Content "$dest\runner.json" -Encoding UTF8
+          & "$PSHOME\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .\KoRegression\Run.ps1 -Report "$dest\results.json"
+          $rc = $LASTEXITCODE
+          & .\KoRegression\Assert-Report.ps1 -Path "$dest\results.json"
+          if ($rc -ne 0) { throw "Run.ps1 exited with $rc" }
+      - name: Preserve JSON even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kosetup-windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ko-reports/*.json
+          if-no-files-found: error
+          retention-days: 30
