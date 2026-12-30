@@ -23,7 +23,7 @@
                                                        "-GameDir",
                                                        "{dir}"
                                                    ],
-                                          "done":  "설치를 마쳤습니다. 원본 파일은 게임 폴더의 _ko_patch_backup 에 보관했습니다."
+                                          "done":  "설치를 마쳤습니다. 원본 파일은 게임 폴더의 _ko_patch_backup_v120 에 보관했습니다."
                                       },
                                       {
                                           "id":  "restore",
